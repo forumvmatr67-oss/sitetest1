@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой глобус – Часовые пояса</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0b2b44, #123b5e);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            border-radius: 40px;
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+        select {
+            width: 80%;
+            padding: 12px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            border: none;
+            background: #1f4e6e;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            margin-bottom: 25px;
+        }
+        .clock-card {
+            background: #00000066;
+            border-radius: 30px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .city-name {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .time {
+            font-size: 3.5rem;
+            font-family: monospace;
+            letter-spacing: 4px;
+            font-weight: bold;
+            background: #00000088;
+            display: inline-block;
+            padding: 10px 30px;
+            border-radius: 60px;
+            margin: 15px 0;
+        }
+        .diff {
+            font-size: 1.1rem;
+            background: #2c6e9e;
+            border-radius: 30px;
+            padding: 8px;
+            display: inline-block;
+        }
+        .flag {
+            font-size: 3rem;
+            margin-top: 10px;
+        }
+        footer {
+            font-size: 0.8rem;
+            margin-top: 25px;
+            opacity: 0.7;
+        }
+        @media (max-width: 500px) {
+            .time { font-size: 2rem; }
+            .city-name { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🌍 Мой глобус – часовые пояса</h1>
+    <select id="citySelect">
+        <option value="Europe/Moscow">Москва (Россия)</option>
+        <option value="Europe/London">Лондон (Великобритания)</option>
+        <option value="America/New_York">Нью-Йорк (США)</option>
+        <option value="Asia/Tokyo">Токио (Япония)</option>
+        <option value="Australia/Sydney">Сидней (Австралия)</option>
+        <option value="Africa/Cairo">Каир (Египет)</option>
+        <option value="America/Sao_Paulo">Сан-Паулу (Бразилия)</option>
+        <option value="Asia/Dubai">Дубай (ОАЭ)</option>
+    </select>
+
+    <div class="clock-card">
+        <div class="city-name" id="cityName">Москва</div>
+        <div class="time" id="clockDisplay">--:--:--</div>
+        <div class="diff" id="diffDisplay">Разница: --</div>
+        <div class="flag" id="flagEmoji">🇷🇺</div>
+    </div>
+    <footer>🗺️ Время обновляется каждую секунду. Часовые пояса — по IANA.</footer>
+</div>
+
+<script>
+    // Соответствие городов флагам (эмодзи)
+    const flags = {
+        "Europe/Moscow": "🇷🇺",
+        "Europe/London": "🇬🇧",
+        "America/New_York": "🇺🇸",
+        "Asia/Tokyo": "🇯🇵",
+        "Australia/Sydney": "🇦🇺",
+        "Africa/Cairo": "🇪🇬",
+        "America/Sao_Paulo": "🇧🇷",
+        "Asia/Dubai": "🇦🇪"
+    };
+    // Красивые имена
+    const cityNames = {
+        "Europe/Moscow": "Москва",
+        "Europe/London": "Лондон",
+        "America/New_York": "Нью-Йорк",
+        "Asia/Tokyo": "Токио",
+        "Australia/Sydney": "Сидней",
+        "Africa/Cairo": "Каир",
+        "America/Sao_Paulo": "Сан-Паулу",
+        "Asia/Dubai": "Дубай"
+    };
+
+    let selectedZone = "Europe/Moscow";
+
+    function getLocalTime(ianaZone) {
+        try {
+            return new Date().toLocaleTimeString('ru-RU', { 
+                timeZone: ianaZone, 
+                hour: '2-digit', 
+                minute: '2-digit', 
+                second: '2-digit',
+                hour12: false
+            });
+        } catch(e) {
+            return "Ошибка пояса";
+        }
+    }
+
+    function getTimeDifference(ianaZone) {
+        // Получаем текущее время в UTC в миллисекундах
+        const now = new Date();
+        // Получаем смещение целевого пояса в минутах (относительно UTC)
+        const targetDate = new Date(now.toLocaleString('en-US', { timeZone: ianaZone }));
+        const targetOffset = -targetDate.getTimezoneOffset(); // смещение в минутах от UTC (у Date getTimezoneOffset возвращает UTC - локальное, надо аккуратно)
+        const localOffset = -now.getTimezoneOffset();
+        const diffMinutes = targetOffset - localOffset;
+        const hours = Math.floor(diffMinutes / 60);
+        const mins = Math.abs(diffMinutes % 60);
+        let sign = diffMinutes >= 0 ? "+" : "";
+        if(hours === 0 && mins === 0) return "Ваше время совпадает";
+        return `${sign}${hours} ч ${mins !== 0 ? mins + " мин" : ""}`;
+    }
+
+    function update() {
+        const zone = selectedZone;
+        const timeString = getLocalTime(zone);
+        document.getElementById('clockDisplay').innerText = timeString;
+        document.getElementById('cityName').innerText = cityNames[zone] || zone.split('/').pop();
+        document.getElementById('flagEmoji').innerText = flags[zone] || "🌍";
+        const diff = getTimeDifference(zone);
+        document.getElementById('diffDisplay').innerHTML = `🕒 Разница с вашим временем: ${diff}`;
+    }
+
+    document.getElementById('citySelect').addEventListener('change', (e) => {
+        selectedZone = e.target.value;
+        update();
+    });
+
+    setInterval(update, 1000);
+    update(); // первый запуск
+</script>
+</body>
+</html>
